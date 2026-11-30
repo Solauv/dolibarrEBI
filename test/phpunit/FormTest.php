@@ -62,6 +62,48 @@ class FormProductOptionTest extends Form
 	}
 }
 
+/**
+ * Helper class: actions class of a module using the hook printCategoryField.
+ */
+class FormTestCategoryFieldActions
+{
+	/**
+	 * @var string	Output returned to the hook manager
+	 */
+	public $resprints = '';
+
+	/**
+	 * @var array<string,mixed>	Results returned to the hook manager
+	 */
+	public $results = array();
+
+	/**
+	 * @var int	Value returned by the hook
+	 */
+	public $answer = 0;
+
+	/**
+	 * @var array<string,mixed>	Parameters received by the hook
+	 */
+	public $received = array();
+
+	/**
+	 * Hook printCategoryField
+	 *
+	 * @param	array<string,mixed>	$parameters		Hook parameters
+	 * @param	?CommonObject		$object			Object of the card, or null
+	 * @param	string				$action			Action code
+	 * @param	HookManager			$hookmanager	Hook manager
+	 * @return	int									Value of $this->answer
+	 */
+	public function printCategoryField($parameters, &$object, &$action, $hookmanager)
+	{
+		$this->received = $parameters;
+		$this->resprints = '<span class="formtestcategoryfield">'.$parameters['categtype'].'-'.$parameters['htmlname'].'</span>';
+		return $this->answer;
+	}
+}
+
 
 /**
  * Class for PHPUnit tests
@@ -338,6 +380,45 @@ class FormTest extends CommonClassTest
 
 		$this->assertStringContainsString('value="Remaining unpaid (Due date)"', $html, 'Subject');
 		$this->assertStringContainsString('Due date - Remaining unpaid', $html, 'Body');
+	}
+
+	/**
+	 * testSelectCategoriesHook
+	 *
+	 * A module using the hook printCategoryField can keep the selector of categories, or replace it.
+	 *
+	 * @return void
+	 */
+	public function testSelectCategoriesHook()
+	{
+		global $conf,$user,$langs,$db,$hookmanager;
+		$conf = $this->savconf;
+		$user = $this->savuser;
+		$langs = $this->savlangs;
+		$db = $this->savdb;
+
+		require_once DOL_DOCUMENT_ROOT.'/categories/class/categorie.class.php';
+		$savhookmanager = $hookmanager;
+		$hook = new FormTestCategoryFieldActions();
+		$hookmanager = new HookManager($db);
+		$hookmanager->contextarray = array('formtestcard');
+		$hookmanager->hooks['formtestcard']['mytestmodule'] = $hook;
+		$hookmanager->hooksSorted['formtestcard']['50:mytestmodule'] = $hook;
+
+		$form = new Form($db);
+
+		$hook->answer = 0;
+		$out = $form->selectCategories(Categorie::TYPE_PRODUCT, 'categories');
+		$this->assertStringContainsString('id="categories"', $out, 'Hook returns 0: standard selector');
+		$this->assertStringNotContainsString('formtestcategoryfield', $out);
+		$this->assertEquals(Categorie::TYPE_PRODUCT, $hook->received['categtype']);
+		$this->assertEquals('categories', $hook->received['htmlname']);
+
+		$hook->answer = 1;
+		$out = $form->selectCategories(Categorie::TYPE_PRODUCT, 'categories');
+		$this->assertEquals('<span class="formtestcategoryfield">product-categories</span>', $out, 'Hook returns 1: selector of the hook');
+
+		$hookmanager = $savhookmanager;
 	}
 
 	/**

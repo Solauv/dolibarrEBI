@@ -6394,9 +6394,21 @@ class Form
 	 */
 	public function selectCategories($categtype, $htmlname, $object = null)
 	{
-		global $langs;
+		global $langs, $hookmanager, $action;
 
 		$out = '';
+
+		// Hook printCategoryField: an external module can replace the HTML component (for example to load the categories on demand
+		// when the tree of categories is large). The replacement must use the same HTML name, and is returned into $hookmanager->resPrint.
+		if (is_object($hookmanager)) {
+			$parameters = array('categtype' => $categtype, 'htmlname' => $htmlname);
+			$reshook = $hookmanager->executeHooks('printCategoryField', $parameters, $object, $action); // Note that $action and $object may have been modified by hook
+			if ($reshook < 0) {
+				setEventMessages($hookmanager->error, $hookmanager->errors, 'errors');
+			} elseif ($reshook > 0) {
+				return $hookmanager->resPrint;
+			}
+		}
 
 		$cate_arbo = $this->select_all_categories($categtype, '', '', 64, 0, 3);
 

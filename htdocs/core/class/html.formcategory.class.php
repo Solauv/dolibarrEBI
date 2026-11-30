@@ -46,10 +46,31 @@ class FormCategory extends Form
 	 */
 	public function getFilterBox($type, array $preSelected, $morecss = "minwidth300imp widthcentpercentminusx", $searchCategoryProductOperator = -1, $multiselect = 1, $nocateg = 1, $showempty = '')
 	{
-		global $langs, $db;
+		global $langs, $db, $hookmanager, $action;
 
 		if (empty($preSelected) || !is_array($preSelected)) {
 			$preSelected = array();
+		}
+
+		// Hook printCategoryFilter: an external module can replace the filter box (for example to search the categories with an ajax
+		// component when the tree of categories is large). The replacement must use the same HTML names (search_category_<type>_list
+		// and search_category_<type>_operator, or search_<type>_category if $multiselect is 0), and is returned into $hookmanager->resPrint.
+		if (is_object($hookmanager)) {
+			$parameters = array(
+				'type' => $type,
+				'preselected' => $preSelected,
+				'morecss' => $morecss,
+				'searchCategoryProductOperator' => $searchCategoryProductOperator,
+				'multiselect' => $multiselect,
+				'nocateg' => $nocateg,
+				'showempty' => $showempty
+			);
+			$reshook = $hookmanager->executeHooks('printCategoryFilter', $parameters, $this, $action); // Note that $action and $object may have been modified by hook
+			if ($reshook < 0) {
+				setEventMessages($hookmanager->error, $hookmanager->errors, 'errors');
+			} elseif ($reshook > 0) {
+				return $hookmanager->resPrint;
+			}
 		}
 
 		if ($showempty && !is_numeric($showempty)) {

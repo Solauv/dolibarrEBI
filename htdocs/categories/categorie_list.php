@@ -386,8 +386,17 @@ if ($mode == 'hierarchy') {
 	$arrayofjs = array('/public/includes/jquery/plugins/jquerytreeview/jquery.treeview.js', '/public/includes/jquery/plugins/jquerytreeview/lib/jquery.cookie.js');
 	$arrayofcss = array('/public/includes/jquery/plugins/jquerytreeview/jquery.treeview.css');
 
-	// Load array of categories
-	$cate_arbo = $object->get_full_arbo($typetext);
+	// Hook printCategoryTree: an external module can replace the tree of categories (for example to load the tree on demand
+	// when it is large). The replacement is the content of the table (rows of 3 columns), returned into $hookmanager->resPrint.
+	$parameters = array('type' => $type, 'param' => $param);
+	$reshooktree = $hookmanager->executeHooks('printCategoryTree', $parameters, $object, $action); // Note that $action and $object may have been modified by hook
+	if ($reshooktree < 0) {
+		setEventMessages($hookmanager->error, $hookmanager->errors, 'errors');
+	}
+	$treefromhook = $hookmanager->resPrint;
+
+	// Load array of categories (not needed if the tree is replaced by a hook)
+	$cate_arbo = ($reshooktree > 0 ? array() : $object->get_full_arbo($typetext));
 
 	// Define fulltree array
 	$fulltree = $cate_arbo;
@@ -482,7 +491,7 @@ if ($mode == 'hierarchy') {
 		}
 	}
 
-	$nbtotalofrecords = $nbofentries;
+	$nbtotalofrecords = ($reshooktree > 0 ? '' : $nbofentries);
 
 	llxHeader('', $title, '', '', 0, 0, $arrayofjs, $arrayofcss);
 
@@ -514,7 +523,9 @@ if ($mode == 'hierarchy') {
 	}
 	print '</td></tr>';
 
-	if ($nbofentries > 0) {
+	if ($reshooktree > 0) {
+		print $treefromhook;
+	} elseif ($nbofentries > 0) {
 		print '<tr class="oddeven nohover"><td colspan="3">';
 		tree_recur($data, $data[0], 0);
 		print '</td></tr>';

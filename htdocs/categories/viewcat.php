@@ -442,6 +442,15 @@ print load_fiche_titre($langs->trans("SubCats"), $newcardbutton, 'object_categor
 
 $cats = $object->get_filles();
 
+// Hook printCategorySubTree: an external module can replace the tree of sub-categories (for example to load the tree on demand
+// when it is large). The replacement is the content of the table (rows of 3 columns), returned into $hookmanager->resPrint.
+$parameters = array('type' => $type, 'subcategories' => $cats);
+$reshooksubtree = $hookmanager->executeHooks('printCategorySubTree', $parameters, $object, $action); // Note that $action and $object may have been modified by hook
+if ($reshooksubtree < 0) {
+	setEventMessages($hookmanager->error, $hookmanager->errors, 'errors');
+}
+$subtreefromhook = $hookmanager->resPrint;
+
 print '<table class="liste nohover noborder centpercent borderbottom">';
 
 print '<tr class="liste_titre">';
@@ -449,7 +458,7 @@ print '<td>'.$langs->trans("SubCats").'</td>';
 print '<td></td>';
 print '<td class="right">';
 
-if (is_array($cats) && count($cats) > 1 && !empty($conf->use_javascript_ajax)) {
+if ($reshooksubtree <= 0 && is_array($cats) && count($cats) > 1 && !empty($conf->use_javascript_ajax)) {
 	print '<div id="iddivjstreecontrol">';
 	print '<a class="notasortlink" href="#">'.img_picto('', 'folder').' '.$langs->trans("UndoExpandAll").'</a>';
 	print " | ";
@@ -462,6 +471,8 @@ print '</tr>';
 
 if (is_numeric($cats) && $cats < 0) {
 	dol_print_error($db, $object->error, $object->errors);
+} elseif ($reshooksubtree > 0) {
+	print $subtreefromhook;
 } elseif (count($cats) < 1) {
 	print '<tr class="oddeven nobottom nohover">';
 	print '<td colspan="3"><span class="opacitymedium">'.$langs->trans("NoSubCat").'</span></td>';

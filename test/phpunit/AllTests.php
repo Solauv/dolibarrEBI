@@ -338,6 +338,8 @@ class AllTests
 		$suite->addTestSuite('FormAdminTest');
 		require_once dirname(__FILE__).'/FormTest.php';
 		$suite->addTestSuite('FormTest');
+		require_once dirname(__FILE__).'/FormCategoryTest.php';
+		$suite->addTestSuite('FormCategoryTest');
 
 
 		// Payment services
