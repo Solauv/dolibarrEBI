@@ -996,30 +996,27 @@ class Lettering extends BookKeeping
 					return -1;
 				}
 
-				// Get all bookkeeping lines linked
+				// Get all bookkeeping lines linked: all lines of the piece numbers of the documents and of their bank lines.
+				// The piece numbers are selected first (derived table, using the index on fk_doc), then joined on the index of piece_num.
+				// Note: with two correlated EXISTS joined by OR, the database reads all the lines of the bookkeeping for each group.
 				$sql = "SELECT DISTINCT ab.rowid, ab.piece_num, ab.debit, ab.credit, ab.lettering_code";
 				$sql .= " FROM " . MAIN_DB_PREFIX . "accounting_bookkeeping AS ab";
-				$sql .= " WHERE ab.entity IN (" . getEntity('accountancy') . ")";
-				$sql .= " AND (";
+				$sql .= " INNER JOIN (";
 				if (!empty($bank_ids)) {
-					$sql .= " EXISTS (";
-					$sql .= "  SELECT bpn.rowid";
+					$sql .= "  SELECT bpn.piece_num";
 					$sql .= "  FROM " . MAIN_DB_PREFIX . "accounting_bookkeeping AS bpn";
 					$sql .= "  WHERE bpn.entity IN (" . getEntity('accountancy') . ")";
 					$sql .= "  AND bpn.doc_type = 'bank'";
 					$sql .= "  AND bpn.fk_doc IN (" . $this->db->sanitize(implode(',', $bank_ids)) . ")";
-					$sql .= "  AND bpn.piece_num = ab.piece_num";
-					$sql .= " ) OR ";
+					$sql .= "  UNION";
 				}
-				$sql .= " EXISTS (";
-				$sql .= "  SELECT dpn.rowid";
+				$sql .= "  SELECT dpn.piece_num";
 				$sql .= "  FROM " . MAIN_DB_PREFIX . "accounting_bookkeeping AS dpn";
 				$sql .= "  WHERE dpn.entity IN (" . getEntity('accountancy') . ")";
 				$sql .= "  AND dpn.doc_type = '" . $this->db->escape($doc_type) . "'";
 				$sql .= "  AND dpn.fk_doc IN (" . $this->db->sanitize(implode(',', $doc_ids)) . ")";
-				$sql .= "  AND dpn.piece_num = ab.piece_num";
-				$sql .= " )";
-				$sql .= ")";
+				$sql .= " ) AS pn ON pn.piece_num = ab.piece_num";
+				$sql .= " WHERE ab.entity IN (" . getEntity('accountancy') . ")";
 				if ($only_has_subledger_account) {
 					$sql .= " AND ab.subledger_account != ''";
 				}
