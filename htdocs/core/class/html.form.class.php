@@ -9916,14 +9916,17 @@ class Form
 
 		$sanitizedfieldstoshow = $fieldstoshow;
 
+		// Primary key of the table: 'rowid' for most tables, but another name for some of them ('id' for llx_actioncomm). It is returned with the alias rowid.
+		$sqlrowidfield = (empty($objecttmp->table_rowid) ? 'rowid' : $objecttmp->table_rowid);
+
 		// Search data
-		$sql = "SELECT t.rowid, " . $sanitizedfieldstoshow . " FROM " . $this->db->prefix() . $this->db->sanitize($objecttmp->table_element) . " as t";
+		$sql = "SELECT t." . $this->db->sanitize($sqlrowidfield) . " as rowid, " . $sanitizedfieldstoshow . " FROM " . $this->db->prefix() . $this->db->sanitize($objecttmp->table_element) . " as t";
 		if (!empty($objecttmp->isextrafieldmanaged)) {
 			$extrafieldTable = $objecttmp->table_element;
 			if ($extrafieldTable == 'categorie') {
 				$extrafieldTable = 'categories'; // For compatibility
 			}
-			$sql .= " LEFT JOIN " . $this->db->prefix() . $this->db->sanitize($extrafieldTable) . "_extrafields as e ON t.rowid = e.fk_object";
+			$sql .= " LEFT JOIN " . $this->db->prefix() . $this->db->sanitize($extrafieldTable) . "_extrafields as e ON t." . $this->db->sanitize($sqlrowidfield) . " = e.fk_object";
 		}
 		if (!empty($objecttmp->parent_element)) {	// If parent_element is defined
 			'@phan-var-force CommonObjectLine $objecttmp';

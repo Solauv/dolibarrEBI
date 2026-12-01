@@ -7207,9 +7207,12 @@ abstract class CommonObject
 
 							$objectId = 0;
 
-							$sqlFetchObject = "SELECT rowid FROM ".$this->db->prefix().$object->table_element;
+							// Primary key of the table: 'rowid' for most tables, but another name for some of them ('id' for llx_actioncomm). It is returned with the alias rowid.
+							$sqlrowidfield = (empty($object->table_rowid) ? 'rowid' : $object->table_rowid);
+
+							$sqlFetchObject = "SELECT ".$this->db->sanitize($sqlrowidfield)." as rowid FROM ".$this->db->prefix().$object->table_element;
 							if (is_numeric($value)) {
-								$sqlFetchObject .= " WHERE rowid = " . (int) $value;
+								$sqlFetchObject .= " WHERE ".$this->db->sanitize($sqlrowidfield)." = " . (int) $value;
 							} else {
 								$sqlFetchObject .= " WHERE ref = '" . $this->db->escape($value) . "'";
 							}

@@ -422,6 +422,47 @@ class FormTest extends CommonClassTest
 	}
 
 	/**
+	 * testSelectForFormsListWithOtherPrimaryKey
+	 *
+	 * The combo list of objects uses the primary key of the table of the object, also when it is not rowid
+	 * (llx_actioncomm uses id): the values of the options and the keys of the returned array are this primary key.
+	 *
+	 * @return void
+	 */
+	public function testSelectForFormsListWithOtherPrimaryKey()
+	{
+		global $conf,$user,$langs,$db,$hookmanager;
+		$conf = $this->savconf;
+		$user = $this->savuser;
+		$langs = $this->savlangs;
+		$db = $this->savdb;
+
+		require_once DOL_DOCUMENT_ROOT.'/comm/action/class/actioncomm.class.php';
+		$savhookmanager = $hookmanager;
+		$hookmanager = new HookManager($db);
+		$now = dol_now();
+		$sql = "INSERT INTO ".$db->prefix()."actioncomm (ref, entity, datep, datec, fk_action, code, label, fk_user_author)";
+		$sql .= " VALUES ('FORMTESTEVENT', ".((int) $conf->entity).", '".$db->idate($now)."', '".$db->idate($now)."', 5, 'AC_OTH', 'FormTest event', ".((int) $user->id).")";
+		$resql = $db->query($sql);
+		$this->assertNotFalse($resql, (string) $db->lasterror());
+		$id = $db->last_insert_id($db->prefix()."actioncomm", "id");
+
+		$form = new Form($db);
+		$event = new ActionComm($db);
+		$html = $form->selectForFormsList($event, 'eventid', $id, 1, 'FORMTESTEVENT', '', '', '', 1);
+		$arrayresult = $form->selectForFormsList($event, 'eventid', 0, 1, 'FORMTESTEVENT', '', '', '', 1, 1);
+
+		$db->query("DELETE FROM ".$db->prefix()."actioncomm WHERE id = ".((int) $id));
+		$hookmanager = $savhookmanager;
+
+		$this->assertIsString($html);
+		$this->assertStringContainsString('<option value="'.$id.'" selected', $html, 'The value of the option must be the id of the event');
+		$this->assertIsArray($arrayresult);
+		$this->assertCount(1, $arrayresult);
+		$this->assertEquals($id, $arrayresult[0]['key'], 'The key must be the id of the event');
+	}
+
+	/**
 	 * Build a populated cache without changing the VAT dictionary in the database.
 	 *
 	 * @return Form
