@@ -244,13 +244,22 @@ class FactureStats extends Stats
 	/**
 	 *	Return nb, total and average
 	 *
+	 *	@param	int		$startmonth		Month of the start of the fiscal year (1=January). With a value higher than 1, the invoices are grouped by fiscal year,
+	 *									and the year returned is the year of the start of the fiscal year (with 4, 2024 is from April 2024 to March 2025).
 	 *  @return array<array{year:string,nb:int,nb_diff?:float,total?:float,avg?:float,weighted?:float,total_diff?:float,avg_diff?:float,avg_weighted?:float}>    Array of values
 	 */
-	public function getAllByYear()
+	public function getAllByYear($startmonth = 1)
 	{
 		global $user;
 
-		$sql = "SELECT date_format(datef,'%Y') as year, COUNT(*) as nb, SUM(f.".$this->db->sanitize($this->field).") as total, AVG(f.".$this->db->sanitize($this->field).") as avg";
+		$startmonth = max(1, min(12, (int) $startmonth));
+		if ($startmonth > 1) {
+			$sqlyear = "CASE WHEN MONTH(f.datef) >= ".((int) $startmonth)." THEN YEAR(f.datef) ELSE YEAR(f.datef) - 1 END";
+		} else {
+			$sqlyear = "date_format(datef,'%Y')";
+		}
+
+		$sql = "SELECT ".$sqlyear." as year, COUNT(*) as nb, SUM(f.".$this->db->sanitize($this->field).") as total, AVG(f.".$this->db->sanitize($this->field).") as avg";
 		$sql .= " FROM ".$this->db->sanitize($this->from, 0, 1, 1);
 		if (empty($user->socid) && !$user->hasRight('societe', 'client', 'voir')) {
 			$sql .= " INNER JOIN ".MAIN_DB_PREFIX."societe_commerciaux as sc ON f.fk_soc = sc.fk_soc AND sc.fk_user = ".((int) $user->id);

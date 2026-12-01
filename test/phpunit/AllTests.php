@@ -250,6 +250,8 @@ class AllTests
 		$suite->addTestSuite('FactureRecTest');
 		require_once dirname(__FILE__).'/FactureTestRounding.php';
 		$suite->addTestSuite('FactureTestRounding');
+		require_once dirname(__FILE__).'/FactureStatsTest.php';
+		$suite->addTestSuite('FactureStatsTest');
 		require_once dirname(__FILE__).'/PaiementTest.php';
 		$suite->addTestSuite('PaiementTest');
 		require_once dirname(__FILE__).'/FactureFournisseurTest.php';

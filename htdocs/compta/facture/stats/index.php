@@ -299,7 +299,12 @@ if (!$mesg) {
 
 
 // Show array
-$data = $stats->getAllByYear();
+// The table is grouped by fiscal year when the option GRAPH_USE_FISCAL_YEAR is set (same option as the widgets of invoices per month)
+$startmonth = 1;
+if (getDolGlobalString('GRAPH_USE_FISCAL_YEAR')) {
+	$startmonth = getDolGlobalInt('SOCIETE_FISCAL_MONTH_START', 1);
+}
+$data = $stats->getAllByYear($startmonth);
 $arrayyears = array();
 foreach ($data as $val) {
 	$arrayyears[$val['year']] = $val['year'];
@@ -451,7 +456,7 @@ foreach ($data as $val) {
 		$oldyear--;
 
 		print '<tr class="oddeven" height="24">';
-		print '<td align="center"><a href="'.$_SERVER["PHP_SELF"].'?year='.$oldyear.'&amp;mode='.$mode.($socid > 0 ? '&socid='.$socid : '').($userid > 0 ? '&userid='.$userid : '').'">'.$oldyear.'</a></td>';
+		print '<td align="center"'.($startmonth > 1 ? ' class="nowraponall"' : '').'><a href="'.$_SERVER["PHP_SELF"].'?year='.$oldyear.'&amp;mode='.$mode.($socid > 0 ? '&socid='.$socid : '').($userid > 0 ? '&userid='.$userid : '').'">'.$oldyear.($startmonth > 1 ? '-'.($oldyear + 1) : '').'</a></td>';
 		print '<td class="right">0</td>';
 		print '<td class="right"></td>';
 		print '<td class="right amount">0</td>';
@@ -472,7 +477,7 @@ foreach ($data as $val) {
 	}
 
 	print '<tr class="oddeven" height="24">';
-	print '<td align="center"><a href="'.$_SERVER["PHP_SELF"].'?year='.$year.'&amp;mode='.$mode.($socid > 0 ? '&socid='.$socid : '').($userid > 0 ? '&userid='.$userid : '').'">'.$year.'</a></td>';
+	print '<td align="center"'.($startmonth > 1 ? ' class="nowraponall"' : '').'><a href="'.$_SERVER["PHP_SELF"].'?year='.$year.'&amp;mode='.$mode.($socid > 0 ? '&socid='.$socid : '').($userid > 0 ? '&userid='.$userid : '').'">'.$year.($startmonth > 1 ? '-'.($year + 1) : '').'</a></td>';
 	print '<td class="right">'.$val['nb'].'</td>';
 	print '<td class="right opacitylow" style="'.($greennb ? 'color: green;' : 'color: red;').'">'.(!empty($val['nb_diff']) && $val['nb_diff'] < 0 ? '' : '+').round(!empty($val['nb_diff']) ? $val['nb_diff'] : 0).'%</td>';
 	print '<td class="right"><span class="amount">'.price(price2num($val['total'], 'MT'), 1).'</span></td>';
